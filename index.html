@@ -1,0 +1,1691 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>미세먼지 퇴치 대작전 - 마스크와 손소독제로 지키는 우리 건강</title>
+<style>
+  :root{
+    --bg:#0d1524;
+    --panel:#152036;
+    --panel2:#1c2a45;
+    --line:#2b3d5f;
+    --text:#eaf1fb;
+    --muted:#9db0cc;
+    --blue:#4a9eff;
+    --cyan:#35d6d0;
+    --green:#3ddc84;
+    --yellow:#ffc247;
+    --red:#ff5d5d;
+    --purple:#a78bfa;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0; background:radial-gradient(1200px 800px at 50% -10%, #1b2c4d 0%, var(--bg) 60%);
+    color:var(--text);
+    font-family:'Pretendard','Malgun Gothic','맑은 고딕',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+    display:flex; align-items:center; justify-content:center;
+    overflow:hidden;
+  }
+  #app{
+    position:relative; width:min(480px, 100vw);
+    height:min(760px, 100vh); max-height:100vh;
+    background:var(--panel); overflow:hidden;
+    box-shadow:0 24px 80px rgba(0,0,0,.6);
+    border-radius:0;
+  }
+  @media (min-width:520px) and (min-height:800px){
+    #app{border-radius:22px; border:1px solid var(--line);}
+  }
+  canvas{display:block; width:100%; height:100%; touch-action:none;}
+
+  /* ---------- 공통 화면 ---------- */
+  .screen{
+    position:absolute; inset:0; display:none; flex-direction:column;
+    padding:22px 20px; overflow-y:auto; overscroll-behavior:contain;
+    background:linear-gradient(180deg,#152036 0%,#0f1a2e 100%);
+    z-index:20;
+  }
+  .screen.on{display:flex;}
+  .screen::-webkit-scrollbar{width:6px;}
+  .screen::-webkit-scrollbar-thumb{background:#33486e; border-radius:6px;}
+
+  h1{font-size:26px; margin:0 0 6px; letter-spacing:-.5px; line-height:1.3;}
+  h2{font-size:19px; margin:0 0 10px; letter-spacing:-.3px;}
+  h3{font-size:15px; margin:0 0 8px; color:var(--muted); font-weight:700;}
+  p{margin:0 0 10px; line-height:1.65; font-size:14px; color:#cfdcef;}
+  .muted{color:var(--muted); font-size:13px;}
+  .center{text-align:center;}
+
+  .btn{
+    display:block; width:100%; padding:15px 16px; border:0; border-radius:14px;
+    font-size:16px; font-weight:800; cursor:pointer; margin-top:10px;
+    font-family:inherit; color:#0b1220; letter-spacing:-.3px;
+    background:linear-gradient(180deg,#63b0ff,#3d8ff0);
+    box-shadow:0 6px 0 #235fae, 0 10px 20px rgba(0,0,0,.35);
+    transition:transform .06s, box-shadow .06s;
+  }
+  .btn:active{transform:translateY(4px); box-shadow:0 2px 0 #235fae;}
+  .btn.ghost{
+    background:transparent; color:var(--text); border:1.5px solid var(--line);
+    box-shadow:none; font-weight:700; font-size:14px; padding:12px;
+  }
+  .btn.ghost:active{transform:translateY(2px); background:#1b2a44;}
+  .btn.green{background:linear-gradient(180deg,#5ef0a2,#2fc46f); box-shadow:0 6px 0 #1d8a4c,0 10px 20px rgba(0,0,0,.35);}
+  .btn.green:active{box-shadow:0 2px 0 #1d8a4c;}
+
+  .card{
+    background:var(--panel2); border:1px solid var(--line); border-radius:16px;
+    padding:14px 16px; margin-bottom:12px;
+  }
+  .row{display:flex; gap:10px;}
+  .row>*{flex:1;}
+
+  .badge{
+    display:inline-block; padding:4px 10px; border-radius:999px;
+    font-size:12px; font-weight:800; background:#243453; color:var(--muted);
+  }
+
+  /* ---------- 로딩 ---------- */
+  #loading .logo{font-size:52px; text-align:center; margin:6px 0 2px;}
+  .bar{height:10px; background:#22314e; border-radius:999px; overflow:hidden; margin:16px 0 10px;}
+  .bar>i{display:block; height:100%; width:0%; border-radius:999px;
+    background:linear-gradient(90deg,var(--cyan),var(--blue)); transition:width .18s linear;}
+  .tipbox{
+    background:linear-gradient(135deg,#1d2f4f,#1a2740);
+    border:1px solid #33486e; border-radius:16px; padding:16px; min-height:112px;
+  }
+  .tipbox .t{font-size:12px; font-weight:800; color:var(--cyan); letter-spacing:1px; margin-bottom:8px;}
+  .tipbox .c{font-size:15px; line-height:1.6; font-weight:600;}
+
+  /* ---------- 인트로 스텝 ---------- */
+  .step{display:flex; gap:12px; align-items:flex-start; margin-bottom:12px;}
+  .step .n{
+    flex:0 0 32px; width:32px; height:32px; border-radius:10px; display:grid; place-items:center;
+    font-weight:900; font-size:14px; background:#23375c; color:var(--blue);
+  }
+  .step .b{flex:1;}
+  .step .b b{display:block; font-size:15px; margin-bottom:3px;}
+  .step .b span{font-size:13px; color:#b6c7de; line-height:1.55;}
+  .flowline{height:1px; background:var(--line); margin:14px 0;}
+
+  /* ---------- 캐릭터 커스텀 ---------- */
+  #charCanvas{width:150px; height:190px; display:block; margin:0 auto; image-rendering:auto;}
+  .optrow{margin-bottom:14px;}
+  .optrow .lab{font-size:13px; font-weight:800; color:var(--muted); margin-bottom:7px;}
+  .swatches{display:flex; gap:8px; flex-wrap:wrap;}
+  .sw{
+    width:38px; height:38px; border-radius:12px; border:2.5px solid transparent;
+    cursor:pointer; transition:transform .1s;
+  }
+  .sw.sel{border-color:#fff; transform:scale(1.08);}
+  .chips{display:flex; gap:7px; flex-wrap:wrap;}
+  .chip{
+    padding:9px 13px; border-radius:11px; background:#22334f; border:1.5px solid transparent;
+    font-size:13px; font-weight:700; cursor:pointer; color:#c6d5ea;
+  }
+  .chip.sel{background:#2f5fa8; border-color:#7fb6ff; color:#fff;}
+  input[type=text]{
+    width:100%; padding:12px 14px; border-radius:12px; border:1.5px solid var(--line);
+    background:#1a2841; color:var(--text); font-size:15px; font-family:inherit; font-weight:600;
+  }
+  input[type=text]:focus{outline:none; border-color:var(--blue);}
+
+  /* ---------- HUD ---------- */
+  #hud{
+    position:absolute; inset:0; pointer-events:none; z-index:10; display:none;
+    flex-direction:column; padding:10px 12px;
+  }
+  #hud.on{display:flex;}
+  .hudtop{display:flex; gap:8px; align-items:center;}
+  .pill{
+    background:rgba(13,21,36,.78); border:1px solid rgba(255,255,255,.12);
+    border-radius:12px; padding:7px 11px; font-size:13px; font-weight:800;
+    backdrop-filter:blur(6px); white-space:nowrap;
+  }
+  .pill small{display:block; font-size:10px; color:var(--muted); font-weight:700;}
+  #pauseBtn{pointer-events:auto; cursor:pointer; margin-left:auto; font-size:16px; padding:8px 13px;}
+  .hearts{margin-top:8px; font-size:17px; letter-spacing:2px; filter:drop-shadow(0 2px 3px rgba(0,0,0,.5));}
+  .goal{
+    margin-top:6px; background:rgba(13,21,36,.7); border-radius:999px; height:9px;
+    overflow:hidden; border:1px solid rgba(255,255,255,.1);
+  }
+  .goal>i{display:block; height:100%; width:0%; background:linear-gradient(90deg,var(--green),var(--cyan)); transition:width .2s;}
+  .goaltxt{font-size:11px; color:#cfe0f7; margin-top:4px; font-weight:700; text-shadow:0 1px 3px #000;}
+
+  .hudbottom{margin-top:auto; display:flex; gap:8px; align-items:flex-end;}
+  .wbtn{
+    pointer-events:auto; cursor:pointer; flex:1; text-align:center;
+    background:rgba(13,21,36,.8); border:2px solid rgba(255,255,255,.13);
+    border-radius:14px; padding:9px 6px; backdrop-filter:blur(6px);
+  }
+  .wbtn.sel{border-color:#fff; background:rgba(74,158,255,.35);}
+  .wbtn .ic{font-size:24px; line-height:1.1;}
+  .wbtn .nm{font-size:11px; font-weight:800; margin-top:2px;}
+  .wbtn .kt{font-size:9px; color:var(--muted); font-weight:700;}
+  .wbtn.item{flex:.8; border-color:rgba(61,220,132,.5);}
+  .wbtn.item.dim{opacity:.38;}
+
+  /* ---------- 오버레이 (퀴즈/일시정지/결과) ---------- */
+  .overlay{
+    position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+    background:rgba(6,11,20,.86); backdrop-filter:blur(4px); z-index:30; padding:18px;
+  }
+  .overlay.on{display:flex;}
+  .modal{
+    width:100%; max-width:420px; background:var(--panel); border:1px solid var(--line);
+    border-radius:20px; padding:20px; max-height:92%; overflow-y:auto;
+    animation:pop .22s cubic-bezier(.2,1.3,.5,1);
+  }
+  @keyframes pop{from{transform:scale(.9); opacity:0;} to{transform:scale(1); opacity:1;}}
+  .qbar{height:7px; background:#22314e; border-radius:999px; overflow:hidden; margin-bottom:14px;}
+  .qbar>i{display:block; height:100%; width:100%; background:linear-gradient(90deg,var(--yellow),var(--red));}
+  .qtext{font-size:18px; font-weight:800; line-height:1.55; margin:6px 0 18px; letter-spacing:-.3px;}
+  .oxrow{display:flex; gap:12px;}
+  .ox{
+    flex:1; padding:20px 0; border-radius:16px; border:0; cursor:pointer;
+    font-size:34px; font-weight:900; font-family:inherit;
+    transition:transform .06s, box-shadow .06s;
+  }
+  .ox:active{transform:translateY(4px);}
+  .ox.o{background:linear-gradient(180deg,#5ef0a2,#2fc46f); box-shadow:0 6px 0 #1d8a4c;}
+  .ox.o:active{box-shadow:0 2px 0 #1d8a4c;}
+  .ox.x{background:linear-gradient(180deg,#ff8a8a,#f04b4b); box-shadow:0 6px 0 #b32626;}
+  .ox.x:active{box-shadow:0 2px 0 #b32626;}
+  .ox:disabled{opacity:.45; cursor:default;}
+
+  .verdict{font-size:30px; text-align:center; font-weight:900; margin-bottom:10px;}
+  .explain{
+    background:#1b2a44; border-left:4px solid var(--cyan); border-radius:10px;
+    padding:12px 14px; font-size:13.5px; line-height:1.65; color:#d6e3f5;
+  }
+
+  /* ---------- 토스트 ---------- */
+  #toasts{position:absolute; top:120px; left:0; right:0; z-index:40; pointer-events:none;
+    display:flex; flex-direction:column; align-items:center; gap:8px;}
+  .toast{
+    background:rgba(13,21,36,.94); border:1.5px solid var(--cyan); color:#fff;
+    padding:11px 18px; border-radius:999px; font-size:13.5px; font-weight:800;
+    animation:tin .3s, tout .4s 2.1s forwards; box-shadow:0 8px 24px rgba(0,0,0,.5);
+    max-width:88%; text-align:center; line-height:1.4;
+  }
+  .toast.gold{border-color:var(--yellow);}
+  .toast.bad{border-color:var(--red);}
+  @keyframes tin{from{opacity:0; transform:translateY(-14px) scale(.9);}}
+  @keyframes tout{to{opacity:0; transform:translateY(-14px) scale(.95);}}
+
+  .kv{display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px dashed var(--line); font-size:14px;}
+  .kv:last-child{border-bottom:0;}
+  .kv b{font-weight:800;}
+  .big{font-size:38px; font-weight:900; text-align:center; letter-spacing:-1px;}
+
+  .script b{color:var(--cyan);}
+  .script .sec{margin-bottom:14px;}
+  .script .tm{font-size:11px; font-weight:900; color:var(--yellow); letter-spacing:1px;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <canvas id="game" width="480" height="760"></canvas>
+
+  <!-- ================= HUD ================= -->
+  <div id="hud">
+    <div class="hudtop">
+      <div class="pill"><small>단계</small><span id="hStage">1 / 20</span></div>
+      <div class="pill"><small>포인트</small><span id="hPoint">0 P</span></div>
+      <div class="pill" id="hGradePill"><small>미세먼지 등급</small><span id="hGrade">좋음</span></div>
+      <div class="pill" id="pauseBtn">⏸</div>
+    </div>
+    <div class="hearts" id="hHearts">❤️❤️❤️❤️❤️</div>
+    <div class="goal"><i id="hGoalBar"></i></div>
+    <div class="goaltxt" id="hGoalTxt">미세먼지 0 / 6 제거</div>
+
+    <div class="hudbottom">
+      <div class="wbtn sel" id="wMask"><div class="ic">😷</div><div class="nm">마스크</div><div class="kt">PM10 전용 · 키 1</div></div>
+      <div class="wbtn" id="wGel"><div class="ic">🧴</div><div class="nm">손소독제</div><div class="kt">PM2.5 전용 · 키 2</div></div>
+      <div class="wbtn item dim" id="wItem"><div class="ic">🧯</div><div class="nm">소독 분사</div><div class="kt" id="wItemCnt">보유 0 · 키 3</div></div>
+    </div>
+  </div>
+
+  <div id="toasts"></div>
+
+  <!-- ================= 로딩 ================= -->
+  <div class="screen on" id="loading">
+    <div style="margin:auto 0;">
+      <div class="logo">😷💨</div>
+      <h1 class="center">미세먼지 퇴치 대작전</h1>
+      <p class="center muted" style="margin-bottom:20px;">마스크와 손소독제로 지키는 우리 건강</p>
+
+      <div class="tipbox">
+        <div class="t">💡 미세먼지 예방 수칙</div>
+        <div class="c" id="tipText">불러오는 중…</div>
+      </div>
+
+      <div class="bar"><i id="loadBar"></i></div>
+      <p class="center muted" id="loadTxt" style="font-size:12px;">게임을 준비하고 있어요… 0%</p>
+    </div>
+  </div>
+
+  <!-- ================= 인트로: 미세먼지의 과정 ================= -->
+  <div class="screen" id="intro">
+    <span class="badge" style="align-self:flex-start;">시작 전 꼭 알아두기</span>
+    <h1 style="margin-top:10px;">미세먼지는<br>어떻게 우리 몸에 들어올까?</h1>
+    <p class="muted" style="margin-bottom:16px;">발생부터 예방까지, 5단계 과정을 먼저 확인해요.</p>
+
+    <div class="card">
+      <div class="step"><div class="n">1</div><div class="b"><b>🏭 발생</b>
+        <span>자동차 배기가스, 공장·발전소 매연, 난방과 조리, 흙먼지에서 만들어져요. 국외에서 바람을 타고 넘어오기도 합니다.</span></div></div>
+      <div class="step"><div class="n">2</div><div class="b"><b>🌫️ 이동 · 축적</b>
+        <span>바람이 약하고 대기가 정체되면 빠져나가지 못하고 우리 동네 공기 중에 계속 쌓입니다.</span></div></div>
+      <div class="step"><div class="n">3</div><div class="b"><b>👃 흡입</b>
+        <span><b style="color:var(--yellow)">미세먼지(PM10)</b>는 코와 목에, <b style="color:var(--red)">초미세먼지(PM2.5)</b>는 폐 깊숙한 폐포와 혈관까지 침투합니다.</span></div></div>
+      <div class="step"><div class="n">4</div><div class="b"><b>🫁 건강 영향</b>
+        <span>기침, 천식, 기관지염, 눈·코 자극은 물론 심혈관 질환까지 일으킬 수 있어요. 어린이와 노인은 더 취약합니다.</span></div></div>
+      <div class="step"><div class="n">5</div><div class="b"><b>🛡️ 예방</b>
+        <span>마스크 착용, 손 씻기, 올바른 환기, 대중교통 이용으로 충분히 막을 수 있습니다. 이 게임의 목표예요!</span></div></div>
+    </div>
+
+    <div class="flowline"></div>
+    <h3>이 게임의 규칙</h3>
+    <div class="card" style="font-size:13.5px; line-height:1.75; color:#cfdcef;">
+      😷 <b>마스크</b>는 큰 <b>미세먼지(PM10)</b>만 막아요<br>
+      🧴 <b>손소독제</b>는 작은 <b>초미세먼지(PM2.5)</b>만 막아요<br>
+      ❓ 목표량을 제거하면 <b>미세먼지 퀴즈</b>가 나와요. 맞혀야 그 단계를 퇴치합니다<br>
+      🏆 이기면 등급만큼 포인트 획득 (좋음 1P · 보통 2P · 나쁨 3P · 매우 나쁨 4P)<br>
+      💔 지면 그만큼 포인트를 잃어요<br>
+      🎯 <b>미션</b>(손 씻기·대중교통 등)을 클리어하면 <b>+4P</b>
+    </div>
+
+    <button class="btn" id="toCustom">다음 · 캐릭터 만들기 →</button>
+  </div>
+
+  <!-- ================= 캐릭터 커스텀 ================= -->
+  <div class="screen" id="custom">
+    <h1>내 캐릭터 만들기</h1>
+    <p class="muted">원하는 대로 꾸며서 미세먼지와 싸워요!</p>
+
+    <div class="card" style="background:linear-gradient(180deg,#24365a,#1a2740); padding:10px;">
+      <canvas id="charCanvas" width="300" height="380"></canvas>
+    </div>
+
+    <div class="optrow">
+      <div class="lab">이름</div>
+      <input type="text" id="cName" maxlength="8" placeholder="이름을 입력하세요" value="지킴이">
+    </div>
+
+    <div class="optrow">
+      <div class="lab">피부톤</div>
+      <div class="swatches" id="swSkin"></div>
+    </div>
+
+    <div class="optrow">
+      <div class="lab">머리 모양</div>
+      <div class="chips" id="chHair"></div>
+    </div>
+
+    <div class="optrow">
+      <div class="lab">머리 색</div>
+      <div class="swatches" id="swHairColor"></div>
+    </div>
+
+    <div class="optrow">
+      <div class="lab">옷 색</div>
+      <div class="swatches" id="swCloth"></div>
+    </div>
+
+    <div class="optrow">
+      <div class="lab">액세서리</div>
+      <div class="chips" id="chAcc"></div>
+    </div>
+
+    <div class="optrow">
+      <div class="lab">마스크 색</div>
+      <div class="swatches" id="swMask"></div>
+    </div>
+
+    <button class="btn green" id="startGame">이 캐릭터로 시작하기 🚀</button>
+    <button class="btn ghost" id="showScript">📋 3분 발표 대본 보기</button>
+    <button class="btn ghost" id="resetSave">저장된 기록 초기화</button>
+  </div>
+
+  <!-- ================= 단계 시작(로딩+수칙) ================= -->
+  <div class="screen" id="stageIntro">
+    <div style="margin:auto 0;">
+      <div class="center" style="font-size:46px; margin-bottom:6px;" id="siIcon">🌤️</div>
+      <p class="center muted" style="margin-bottom:2px;" id="siStage">STAGE 1</p>
+      <h1 class="center" id="siGrade">오늘의 미세먼지 : 좋음</h1>
+      <p class="center" id="siDesc" style="margin-bottom:18px;">미세먼지가 적은 날이에요. 천천히 연습해봐요!</p>
+
+      <div class="tipbox">
+        <div class="t">💡 미세먼지 예방 수칙</div>
+        <div class="c" id="siTip">-</div>
+      </div>
+
+      <div class="bar"><i id="siBar"></i></div>
+      <p class="center muted" style="font-size:12px;" id="siHint">잠시 후 시작합니다…</p>
+    </div>
+  </div>
+
+  <!-- ================= 퀴즈 ================= -->
+  <div class="overlay" id="quiz">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <span class="badge" style="background:#3b2b56; color:var(--purple);">❓ 미세먼지 퇴치 퀴즈</span>
+        <span class="badge" id="qStageBadge">STAGE 1</span>
+      </div>
+      <div class="qbar"><i id="qTimeBar"></i></div>
+      <div class="qtext" id="qText">문제</div>
+      <div class="oxrow">
+        <button class="ox o" id="btnO">⭕</button>
+        <button class="ox x" id="btnX">❌</button>
+      </div>
+      <p class="center muted" style="margin-top:12px; font-size:12px;">키보드 O / X 또는 ← / → 로도 답할 수 있어요</p>
+    </div>
+  </div>
+
+  <!-- ================= 퀴즈 결과 ================= -->
+  <div class="overlay" id="qResult">
+    <div class="modal">
+      <div class="verdict" id="qrVerdict">정답!</div>
+      <p class="center" id="qrPoint" style="font-size:16px; font-weight:800; margin-bottom:14px;">+1 P</p>
+      <div class="explain" id="qrExplain">해설</div>
+      <button class="btn" id="qrNext">다음 단계로 →</button>
+    </div>
+  </div>
+
+  <!-- ================= 일시정지 ================= -->
+  <div class="overlay" id="pause">
+    <div class="modal">
+      <h2 class="center">⏸ 일시정지</h2>
+      <p class="center muted" style="margin-bottom:16px;">잠시 쉬어가도 괜찮아요</p>
+      <div class="card" style="margin-bottom:16px;">
+        <div class="kv"><span>단계</span><b id="pStage">1 / 20</b></div>
+        <div class="kv"><span>보유 포인트</span><b id="pPoint">0 P</b></div>
+        <div class="kv"><span>이번 단계 등급</span><b id="pGrade">좋음</b></div>
+        <div class="kv"><span>클리어한 미션</span><b id="pMission">0 개</b></div>
+      </div>
+      <button class="btn green" id="resumeBtn">▶ 이어서 하기</button>
+      <button class="btn ghost" id="restartStage">이 단계 다시 시작</button>
+      <button class="btn ghost" id="quitBtn">처음 화면으로</button>
+    </div>
+  </div>
+
+  <!-- ================= 게임오버(패배) ================= -->
+  <div class="overlay" id="over">
+    <div class="modal">
+      <div class="center" style="font-size:46px;">😵‍💫</div>
+      <h2 class="center" style="color:var(--red);">미세먼지에 당했어요!</h2>
+      <p class="center muted" style="margin-bottom:14px;" id="overDesc">체력이 모두 떨어졌습니다.</p>
+      <div class="card">
+        <div class="kv"><span>잃은 포인트</span><b style="color:var(--red)" id="overLost">-1 P</b></div>
+        <div class="kv"><span>남은 포인트</span><b id="overPoint">0 P</b></div>
+      </div>
+      <div class="explain" style="border-left-color:var(--red);">
+        실제로도 미세먼지는 마스크 없이 계속 노출되면 몸에 쌓입니다. 외출 시 KF80 이상 마스크를 꼭 착용하세요!
+      </div>
+      <button class="btn" id="retryBtn">이 단계 다시 도전 🔁</button>
+    </div>
+  </div>
+
+  <!-- ================= 손소독제 지급 (10P) ================= -->
+  <div class="overlay" id="gift">
+    <div class="modal">
+      <div class="center" style="font-size:52px;">🧴</div>
+      <h2 class="center">손소독제를 드립니다!</h2>
+      <p class="center" style="margin-bottom:14px;">포인트 <b style="color:var(--yellow)">10P</b> 달성 보상이에요.</p>
+      <div class="explain">
+        <b>소독 분사 아이템 1개</b>가 지급되었습니다. 게임 중 <b>🧯 버튼(키 3)</b>을 누르면
+        화면의 미세먼지를 <b>한 번에 모두 제거</b>합니다.<br><br>
+        외출 후 손 씻기가 어려울 땐 손소독제를 사용하세요. 손에 묻은 미세먼지와 세균을 줄일 수 있어요.
+      </div>
+      <button class="btn green" id="giftOk">받기 ✋</button>
+    </div>
+  </div>
+
+  <!-- ================= 후원 (50P) ================= -->
+  <div class="overlay" id="donate">
+    <div class="modal">
+      <div class="center" style="font-size:52px;">💉💙</div>
+      <h2 class="center">50P 달성!</h2>
+      <p class="center" style="margin-bottom:14px;">
+        모은 포인트로 <b style="color:var(--cyan)">독감 예방 프로젝트</b>에 후원할 수 있어요.
+      </p>
+      <div class="explain">
+        미세먼지는 호흡기 점막을 약하게 만들어 독감 같은 감염병에 더 잘 걸리게 합니다.<br>
+        <b>50P를 후원하면</b> 우리 게임 속 이웃들에게 독감 예방 접종과 마스크가 전달됩니다.
+      </div>
+      <button class="btn green" id="donateYes">50P 후원하기 💙</button>
+      <button class="btn ghost" id="donateNo">조금 더 모을게요</button>
+    </div>
+  </div>
+
+  <!-- ================= 최종 엔딩 ================= -->
+  <div class="screen" id="ending">
+    <div style="margin:auto 0;">
+      <div class="center" style="font-size:56px;">🎉🏆🎉</div>
+      <h1 class="center" style="color:var(--yellow); line-height:1.45;">축하드립니다!<br>미세먼지 20단계까지<br>모두 클리어했습니다.</h1>
+      <p class="center" style="font-size:15px; line-height:1.7; margin:14px 0 18px;">
+        앞으로도 일상 생활에서 미세먼지 예방을 위해서<br>조금만 더 힘을 써주세요.
+      </p>
+
+      <div class="card">
+        <div class="kv"><span>최종 포인트</span><b style="color:var(--yellow)" id="edPoint">0 P</b></div>
+        <div class="kv"><span>퀴즈 정답</span><b id="edQuiz">0 / 20</b></div>
+        <div class="kv"><span>클리어한 미션</span><b id="edMission">0 개</b></div>
+        <div class="kv"><span>제거한 미세먼지</span><b id="edDust">0 개</b></div>
+        <div class="kv"><span>독감 예방 후원</span><b id="edDonate">미후원</b></div>
+      </div>
+
+      <div class="explain" style="border-left-color:var(--yellow);">
+        <b>오늘부터 실천해요</b><br>
+        ① 외출 전 미세먼지 예보 확인 ② KF80 이상 마스크 착용<br>
+        ③ 외출 후 손·얼굴 씻기 ④ 하루 3번 짧은 환기 ⑤ 가까운 거리는 걷거나 대중교통 이용
+      </div>
+
+      <button class="btn" id="edAgain">처음부터 다시 하기 🔁</button>
+    </div>
+  </div>
+
+  <!-- ================= 발표 대본 ================= -->
+  <div class="overlay" id="script">
+    <div class="modal script">
+      <h2>📋 3분 발표 대본</h2>
+      <p class="muted" style="margin-bottom:16px;">시연과 함께 읽으면 약 3분입니다.</p>
+
+      <div class="sec">
+        <div class="tm">0:00 – 0:25 · 도입</div>
+        <p>"오늘 아침 하늘 보셨나요? 뿌옇게 보이던 그 공기 속에는 우리 눈에 보이지 않는 <b>미세먼지</b>가 들어 있습니다.
+        저는 미세먼지의 위험성을 더 쉽고 재미있게 알리기 위해 <b>‘미세먼지 퇴치 대작전’</b>이라는 웹 게임을 만들었습니다."</p>
+      </div>
+      <div class="sec">
+        <div class="tm">0:25 – 0:55 · 미세먼지의 과정 (인트로 화면)</div>
+        <p>"게임을 처음 켜면 미세먼지가 <b>발생 → 축적 → 흡입 → 건강 영향 → 예방</b>으로 이어지는 5단계 과정을 먼저 알려줍니다.
+        특히 초미세먼지 PM2.5는 폐포를 지나 <b>혈관까지</b> 들어갑니다."</p>
+      </div>
+      <div class="sec">
+        <div class="tm">0:55 – 1:20 · 캐릭터 · 로딩 화면</div>
+        <p>"내 캐릭터를 직접 꾸며 몰입도를 높였고, 로딩 화면마다 <b>미세먼지 예방 수칙</b>이 나와 기다리는 시간에도 정보를 얻습니다."</p>
+      </div>
+      <div class="sec">
+        <div class="tm">1:20 – 2:10 · 핵심 플레이 시연</div>
+        <p>"예방 용품은 <b>마스크</b>와 <b>손소독제</b> 두 가지입니다. 마스크는 큰 미세먼지 PM10을, 손소독제는 초미세먼지 PM2.5를 막습니다.
+        오늘의 등급이 <b>좋음·보통</b>이면 먼지가 적게 나오지만, <b>나쁨·매우 나쁨</b>이면 이렇게 급격히 늘어납니다.
+        목표량을 없애면 <b>미세먼지 퀴즈</b>가 나오고, 맞혀야 그 단계를 퇴치할 수 있습니다.
+        예를 들어 ‘미세먼지가 나쁜 날에도 환기를 시켜야 한다?’ — 정답은 O입니다."</p>
+      </div>
+      <div class="sec">
+        <div class="tm">2:10 – 2:40 · 포인트 · 미션 · 후원</div>
+        <p>"이기면 등급만큼 포인트를 얻고 지면 잃습니다. <b>손 씻기, 대중교통 이용</b> 같은 미션을 클리어하면 4P를 더 받습니다.
+        10P를 모으면 손소독제를 지급받고, <b>50P가 되면 독감 예방 프로젝트에 후원</b>할 수 있습니다.
+        미세먼지는 호흡기를 약하게 만들어 독감에도 더 잘 걸리게 하거든요."</p>
+      </div>
+      <div class="sec">
+        <div class="tm">2:40 – 3:00 · 마무리</div>
+        <p>"20단계를 모두 클리어하면 이런 메시지가 나옵니다. <b>‘앞으로도 일상 생활에서 미세먼지 예방을 위해서 조금만 더 힘을 써주세요.’</b>
+        오늘 이 게임을 통해 마스크 한 장, 손 씻기 한 번이 우리 건강을 지킨다는 걸 기억해 주시면 좋겠습니다. 감사합니다."</p>
+      </div>
+
+      <button class="btn" id="scriptClose">닫기</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+"use strict";
+
+/* =========================================================
+   0. 데이터
+   ========================================================= */
+
+// 로딩 화면 미세먼지 예방 수칙 (요구사항 10)
+const TIPS = [
+  "외출하기 전에는 오늘의 <b>미세먼지 예보</b>를 꼭 확인하세요.",
+  "외출할 때는 <b>KF80 이상</b>의 보건용 마스크를 착용하세요.",
+  "마스크는 <b>코와 턱을 완전히 덮도록</b> 밀착해서 써야 효과가 있어요.",
+  "외출 후에는 <b>손·얼굴·눈·코</b>를 깨끗이 씻으세요.",
+  "물을 자주 마시면 몸속 노폐물 배출에 도움이 됩니다.",
+  "미세먼지가 심한 날엔 <b>격렬한 실외 운동</b>을 피하세요.",
+  "농도가 높아도 하루 <b>3번, 10분 내외</b>로 짧게 환기하세요.",
+  "요리한 뒤에는 반드시 <b>레인지후드</b>를 켜고 환기하세요.",
+  "가까운 거리는 걷거나 <b>대중교통</b>을 이용해 배출을 줄여요.",
+  "공기청정기 <b>필터는 주기적으로 교체</b>해야 제 성능이 나옵니다.",
+  "미세먼지가 심한 날엔 <b>렌즈보다 안경</b>이 눈을 보호해줍니다.",
+  "빨래는 실내에서 말리고, 이불은 밖에 널지 마세요."
+];
+
+// 미세먼지 퀴즈 (요구사항 7, 16)
+const QUIZZES = [
+  {q:"미세먼지가 나쁜 날에도 환기를 시켜야 한다?", a:true,
+   e:"맞습니다. 실내에는 조리 연기·이산화탄소 같은 오염물질이 쌓이기 때문에, 농도가 높아도 하루 3번 10분 내외로 짧게 환기하는 것이 좋습니다."},
+  {q:"초미세먼지(PM2.5)는 미세먼지(PM10)보다 입자가 더 크다?", a:false,
+   e:"PM2.5는 지름 2.5㎛ 이하로 PM10보다 훨씬 작습니다. 작을수록 폐 깊숙이 들어가 더 위험합니다."},
+  {q:"KF94 마스크는 KF80 마스크보다 차단율이 높다?", a:true,
+   e:"KF 뒤 숫자는 미세입자 차단율(%)입니다. KF94가 KF80보다 차단율이 높지만 숨쉬기는 더 답답할 수 있습니다."},
+  {q:"미세먼지는 폐에만 영향을 주고 혈관에는 영향이 없다?", a:false,
+   e:"초미세먼지는 폐포를 지나 혈관까지 침투해 심혈관 질환의 위험을 높입니다."},
+  {q:"외출 후 손과 얼굴을 씻는 것은 미세먼지 예방에 도움이 된다?", a:true,
+   e:"피부와 머리카락에 붙은 미세먼지를 씻어내면 실내 유입과 재흡입을 크게 줄일 수 있습니다."},
+  {q:"보건용 마스크는 빨아서 다시 써도 성능이 그대로다?", a:false,
+   e:"세탁하면 정전기 필터가 손상돼 차단 성능이 크게 떨어집니다. 보건용 마스크는 재사용하지 않는 것이 원칙입니다."},
+  {q:"미세먼지 '나쁨'인 날에는 실외 운동을 늘리는 것이 좋다?", a:false,
+   e:"운동하면 호흡량이 늘어 더 많은 미세먼지를 마시게 됩니다. 실내 운동으로 바꾸는 것이 좋습니다."},
+  {q:"미세먼지는 자동차 배기가스, 공장 매연 등에서 발생한다?", a:true,
+   e:"화석연료 연소가 주요 원인입니다. 국내 배출과 국외 유입이 함께 영향을 줍니다."},
+  {q:"미세먼지 예보 등급은 좋음·보통·나쁨·매우 나쁨 4단계이다?", a:true,
+   e:"우리나라는 4단계로 예보합니다. '나쁨' 이상이면 외출을 줄이고 마스크를 착용하세요."},
+  {q:"물을 자주 마시는 것은 미세먼지 배출에 도움이 된다?", a:true,
+   e:"수분은 호흡기 점막을 촉촉하게 유지해 먼지를 걸러내고 배출하는 데 도움을 줍니다."},
+  {q:"실내에는 미세먼지가 전혀 없다?", a:false,
+   e:"조리, 청소, 진공청소기 사용, 외출 후 옷에 묻어 들어온 먼지 등으로 실내에도 미세먼지가 생깁니다."},
+  {q:"황사와 미세먼지는 완전히 똑같은 것이다?", a:false,
+   e:"황사는 자연 흙먼지가 주성분이고, 미세먼지는 연소 과정에서 나온 중금속·화학물질을 포함합니다."},
+  {q:"미세먼지 농도가 높은 날엔 공기청정기를 켜는 것이 좋다?", a:true,
+   e:"창문을 닫은 상태에서 공기청정기를 가동하면 실내 농도를 낮출 수 있습니다. 필터 교체는 필수예요."},
+  {q:"마스크는 코를 내놓고 착용해도 효과가 같다?", a:false,
+   e:"코로 숨 쉬는 순간 대부분의 먼지가 그대로 들어옵니다. 코와 턱을 모두 덮어야 합니다."},
+  {q:"PM10은 지름이 10㎛ 이하인 먼지를 말한다?", a:true,
+   e:"머리카락 굵기(약 70㎛)의 1/7 이하입니다. 눈에 보이지 않을 만큼 작습니다."},
+  {q:"미세먼지는 눈·코·목의 점막을 자극할 수 있다?", a:true,
+   e:"결막염, 비염, 인후통을 일으킬 수 있습니다. 심한 날엔 안경 착용이 도움이 됩니다."},
+  {q:"미세먼지가 심한 날 빨래는 밖에 널면 좋다?", a:false,
+   e:"빨래에 미세먼지가 그대로 달라붙습니다. 실내 건조가 안전합니다."},
+  {q:"대중교통 이용은 미세먼지를 줄이는 데 도움이 된다?", a:true,
+   e:"자동차 한 대가 줄면 배기가스도 줄어듭니다. 가까운 거리는 걷기도 좋은 방법입니다."},
+  {q:"어린이와 노인은 미세먼지에 더 취약하다?", a:true,
+   e:"호흡기와 면역 기능이 약해 같은 농도에서도 더 큰 영향을 받습니다."},
+  {q:"미세먼지 농도는 계절과 관계없이 항상 똑같다?", a:false,
+   e:"난방과 대기 정체가 겹치는 겨울~봄에 특히 높아집니다."},
+  {q:"공기청정기 필터는 교체하지 않아도 성능이 유지된다?", a:false,
+   e:"필터에 먼지가 쌓이면 성능이 떨어지고 오히려 오염원이 됩니다. 주기적으로 교체하세요."},
+  {q:"미세먼지는 감기·독감 같은 감염병에 더 잘 걸리게 만들 수 있다?", a:true,
+   e:"호흡기 점막이 손상되면 바이러스 방어력이 떨어집니다. 그래서 예방 접종도 중요합니다."}
+];
+
+// 미세먼지 등급 (요구사항 3, 5)
+const GRADES = {
+  good:   {key:'good',   name:"좋음",      point:1, color:"#4a9eff", icon:"🌤️",
+           spawn:950, target:6,  speed:0.85, haze:0.05,
+           desc:"미세먼지가 적은 날이에요. 마음 놓고 연습해봐요!"},
+  normal: {key:'normal', name:"보통",      point:2, color:"#3ddc84", icon:"⛅",
+           spawn:700, target:8,  speed:1.00, haze:0.14,
+           desc:"보통 수준이에요. 마스크는 챙겨두는 게 좋아요."},
+  bad:    {key:'bad',    name:"나쁨",      point:3, color:"#ffc247", icon:"🌫️",
+           spawn:400, target:11, speed:1.25, haze:0.30,
+           desc:"미세먼지가 급격히 늘어납니다! 마스크 필수예요."},
+  worst:  {key:'worst',  name:"매우 나쁨", point:4, color:"#ff5d5d", icon:"🚨",
+           spawn:250, target:14, speed:1.45, haze:0.46,
+           desc:"외출 자제 수준! 미세먼지가 쏟아집니다. 조심하세요!"}
+};
+
+// 단계별 등급 (요구사항 3, 17)
+function gradeOfStage(s){
+  if(s <= 4)  return GRADES.good;
+  if(s <= 9)  return GRADES.normal;
+  if(s <= 15) return GRADES.bad;
+  return GRADES.worst;
+}
+
+// 미션 (요구사항 12, 13)
+const MISSIONS = [
+  {icon:"🧼", name:"손 씻기",        msg:"비누로 30초 손 씻기 완료!"},
+  {icon:"🚌", name:"대중교통 이용",  msg:"자동차 대신 버스를 탔어요!"},
+  {icon:"🚶", name:"가까운 거리 걷기", msg:"걸어서 이동, 배기가스 0!"},
+  {icon:"🪟", name:"짧게 환기하기",  msg:"10분 환기로 실내 공기 정화!"},
+  {icon:"💧", name:"물 자주 마시기",  msg:"수분 보충으로 점막 보호!"},
+  {icon:"🌳", name:"나무 심기",      msg:"나무가 먼지를 걸러줘요!"},
+  {icon:"♻️", name:"분리배출 하기",  msg:"소각 쓰레기를 줄였어요!"}
+];
+
+const MAX_STAGE = 20;
+const SAVE_KEY  = "finedust_game_save_v1";
+
+/* =========================================================
+   1. 캐릭터 커스터마이즈 (요구사항 6)
+   ========================================================= */
+const SKINS  = ["#ffdfc4","#f0c8a0","#d9a173","#a9714b","#7c4f32"];
+const HAIRCS = ["#2b2b2b","#5b3a20","#c98b3a","#e8e0d0","#ff7ab0","#7aa8ff","#7ee08a","#b06bff"];
+const CLOTHS = ["#4a9eff","#3ddc84","#ffc247","#ff5d5d","#a78bfa","#35d6d0","#ff8fb1","#ffffff"];
+const MASKCS = ["#ffffff","#9ad7ff","#ffd0e0","#111827","#c9f7d8","#ffe6a8"];
+const HAIRS  = ["단발","긴 머리","짧은 머리","포니테일","곱슬"];
+const ACCS   = ["없음","안경","모자","머리핀","헤드폰"];
+
+const CH = {
+  name:"지킴이", skin:0, hair:0, hairColor:0, cloth:0, acc:0, mask:0
+};
+
+/* =========================================================
+   2. 게임 상태
+   ========================================================= */
+const cv  = document.getElementById('game');
+const ctx = cv.getContext('2d');
+const W = cv.width, H = cv.height;
+
+const G = {
+  screen:"loading",
+  stage:1, points:0, hp:5, maxHp:5,
+  grade:GRADES.good,
+  dusts:[], shots:[], items:[], fx:[],
+  killed:0, target:6,
+  spawnT:0, fireT:0, missionT:0, missionSpawned:false,
+  running:false, paused:false,
+  weapon:"mask",
+  sanitizer:0,
+  invuln:0,
+  player:{x:W/2, y:H-108, w:46, h:60, tx:W/2, speed:0.42},
+  keys:{},
+  stats:{quizOk:0, quizTotal:0, missions:0, dust:0},
+  flags:{gift10:false, donated:false},
+  quizPool:[], curQuiz:null, quizTimer:0, quizRAF:0,
+  lastT:0
+};
+
+/* =========================================================
+   3. 유틸
+   ========================================================= */
+const $ = id => document.getElementById(id);
+const rand = (a,b) => a + Math.random()*(b-a);
+const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+  if(id) $(id).classList.add('on');
+  G.screen = id || "game";
+}
+function ov(id,on){ $(id).classList.toggle('on', on); }
+
+function toast(msg, cls){
+  const d = document.createElement('div');
+  d.className = 'toast' + (cls ? ' '+cls : '');
+  d.innerHTML = msg;
+  $('toasts').appendChild(d);
+  setTimeout(()=>d.remove(), 2600);
+}
+
+// 간단 효과음
+let AC = null;
+function beep(freq, dur, type, vol){
+  try{
+    if(!AC) AC = new (window.AudioContext||window.webkitAudioContext)();
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type||'square'; o.frequency.value = freq;
+    g.gain.value = vol||0.05;
+    o.connect(g); g.connect(AC.destination);
+    o.start();
+    g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + (dur||0.1));
+    o.stop(AC.currentTime + (dur||0.1));
+  }catch(e){}
+}
+
+/* =========================================================
+   4. 저장 / 불러오기
+   ========================================================= */
+function save(){
+  try{
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      ch:CH, stage:G.stage, points:G.points,
+      stats:G.stats, flags:G.flags, sanitizer:G.sanitizer
+    }));
+  }catch(e){}
+}
+function load(){
+  try{
+    const d = JSON.parse(localStorage.getItem(SAVE_KEY)||"null");
+    if(!d) return false;
+    Object.assign(CH, d.ch||{});
+    G.stage = d.stage||1; G.points = d.points||0;
+    Object.assign(G.stats, d.stats||{});
+    Object.assign(G.flags, d.flags||{});
+    G.sanitizer = d.sanitizer||0;
+    return true;
+  }catch(e){ return false; }
+}
+
+/* =========================================================
+   5. 포인트 처리 (요구사항 4,5,9,11,12)
+   ========================================================= */
+function addPoint(n, reason){
+  G.points = Math.max(0, G.points + n);
+  updateHUD(); save();
+  if(n > 0) checkRewards();
+}
+function checkRewards(){
+  // 10P → 손소독제 지급 (요구사항 11)
+  if(G.points >= 10 && !G.flags.gift10){
+    G.flags.gift10 = true;
+    G.sanitizer += 1;
+    save();
+    pauseLoop();
+    ov('gift', true);
+    beep(880,.12,'sine',.08); setTimeout(()=>beep(1320,.16,'sine',.08),120);
+    return true;
+  }
+  // 50P → 독감 예방 후원 (요구사항 9)
+  if(G.points >= 50 && !G.flags.donated){
+    pauseLoop();
+    ov('donate', true);
+    beep(660,.12,'sine',.08); setTimeout(()=>beep(990,.2,'sine',.08),130);
+    return true;
+  }
+  return false;
+}
+
+/* =========================================================
+   6. HUD
+   ========================================================= */
+function updateHUD(){
+  $('hStage').textContent = G.stage + " / " + MAX_STAGE;
+  $('hPoint').textContent = G.points + " P";
+  $('hGrade').textContent = G.grade.name;
+  $('hGrade').style.color = G.grade.color;
+  $('hHearts').textContent = "❤️".repeat(G.hp) + "🖤".repeat(Math.max(0,G.maxHp-G.hp));
+  const pct = Math.min(100, G.killed / G.target * 100);
+  $('hGoalBar').style.width = pct + "%";
+  $('hGoalTxt').textContent = "미세먼지 " + G.killed + " / " + G.target + " 제거";
+  $('wMask').classList.toggle('sel', G.weapon==='mask');
+  $('wGel').classList.toggle('sel', G.weapon==='gel');
+  $('wItem').classList.toggle('dim', G.sanitizer<=0);
+  $('wItemCnt').textContent = "보유 " + G.sanitizer + " · 키 3";
+}
+
+/* =========================================================
+   7. 캐릭터 그리기
+   ========================================================= */
+function roundRect(c,x,y,w,h,r){
+  c.beginPath();
+  c.moveTo(x+r,y);
+  c.arcTo(x+w,y,x+w,y+h,r);
+  c.arcTo(x+w,y+h,x,y+h,r);
+  c.arcTo(x,y+h,x,y,r);
+  c.arcTo(x,y,x+w,y,r);
+  c.closePath();
+}
+
+// (cx, by)=발밑 중심, s=크기배율(1이면 높이 약 78px)
+function drawChar(c, cx, by, s, cfg){
+  const skin = SKINS[cfg.skin], hair = HAIRCS[cfg.hairColor],
+        cloth = CLOTHS[cfg.cloth], mask = MASKCS[cfg.mask];
+  c.save();
+  c.translate(cx, by);
+  c.scale(s, s);
+
+  // 그림자
+  c.fillStyle = "rgba(0,0,0,.25)";
+  c.beginPath(); c.ellipse(0, 2, 20, 5, 0, 0, 7); c.fill();
+
+  // 다리
+  c.fillStyle = "#2f3d57";
+  roundRect(c,-12,-20,9,20,4); c.fill();
+  roundRect(c, 3,-20,9,20,4); c.fill();
+  // 신발
+  c.fillStyle = "#1b2436";
+  roundRect(c,-14,-5,12,6,3); c.fill();
+  roundRect(c, 2,-5,12,6,3); c.fill();
+
+  // 몸 (옷)
+  c.fillStyle = cloth;
+  roundRect(c,-17,-50,34,32,10); c.fill();
+  // 팔
+  c.fillStyle = cloth;
+  roundRect(c,-24,-48,8,22,4); c.fill();
+  roundRect(c, 16,-48,8,22,4); c.fill();
+  // 손
+  c.fillStyle = skin;
+  c.beginPath(); c.arc(-20,-26,4.4,0,7); c.fill();
+  c.beginPath(); c.arc( 20,-26,4.4,0,7); c.fill();
+
+  // 목
+  c.fillStyle = skin;
+  roundRect(c,-5,-54,10,7,3); c.fill();
+
+  // 머리
+  c.fillStyle = skin;
+  c.beginPath(); c.arc(0,-66,15,0,7); c.fill();
+
+  // 헤어스타일
+  c.fillStyle = hair;
+  const hs = HAIRS[cfg.hair];
+  if(hs === "단발"){
+    c.beginPath(); c.arc(0,-68,15.5,Math.PI,0); c.fill();
+    roundRect(c,-16,-70,6,20,3); c.fill();
+    roundRect(c, 10,-70,6,20,3); c.fill();
+  }else if(hs === "긴 머리"){
+    c.beginPath(); c.arc(0,-68,15.5,Math.PI,0); c.fill();
+    roundRect(c,-17,-70,6,34,3); c.fill();
+    roundRect(c, 11,-70,6,34,3); c.fill();
+  }else if(hs === "짧은 머리"){
+    c.beginPath(); c.arc(0,-70,15,Math.PI,0); c.fill();
+    roundRect(c,-15,-72,30,8,4); c.fill();
+  }else if(hs === "포니테일"){
+    c.beginPath(); c.arc(0,-68,15.5,Math.PI,0); c.fill();
+    c.beginPath(); c.ellipse(17,-58,6,13,0.4,0,7); c.fill();
+    c.beginPath(); c.arc(15,-70,5,0,7); c.fill();
+  }else{ // 곱슬
+    for(let i=0;i<7;i++){
+      const a = Math.PI + i*(Math.PI/6);
+      c.beginPath(); c.arc(Math.cos(a)*14, -68+Math.sin(a)*13, 6.5, 0, 7); c.fill();
+    }
+  }
+
+  // 눈
+  c.fillStyle = "#1a1a1a";
+  c.beginPath(); c.arc(-5.5,-67,2.1,0,7); c.fill();
+  c.beginPath(); c.arc( 5.5,-67,2.1,0,7); c.fill();
+  // 볼터치
+  c.fillStyle = "rgba(255,140,140,.35)";
+  c.beginPath(); c.arc(-10,-62,3.2,0,7); c.fill();
+  c.beginPath(); c.arc( 10,-62,3.2,0,7); c.fill();
+
+  // 마스크 (항상 착용!)
+  c.fillStyle = mask;
+  roundRect(c,-11,-62,22,13,5); c.fill();
+  c.strokeStyle = "rgba(0,0,0,.18)"; c.lineWidth = 1;
+  c.beginPath(); c.moveTo(-11,-56); c.lineTo(11,-56); c.stroke();
+  // 마스크 끈
+  c.strokeStyle = mask; c.lineWidth = 2;
+  c.beginPath(); c.moveTo(-11,-60); c.lineTo(-15,-63); c.stroke();
+  c.beginPath(); c.moveTo( 11,-60); c.lineTo( 15,-63); c.stroke();
+
+  // 액세서리
+  const ac = ACCS[cfg.acc];
+  if(ac === "안경"){
+    c.strokeStyle = "#2c3e57"; c.lineWidth = 1.6;
+    c.beginPath(); c.arc(-5.5,-67,4.6,0,7); c.stroke();
+    c.beginPath(); c.arc( 5.5,-67,4.6,0,7); c.stroke();
+    c.beginPath(); c.moveTo(-1,-67); c.lineTo(1,-67); c.stroke();
+    c.fillStyle = "rgba(255,255,255,.22)";
+    c.beginPath(); c.arc(-5.5,-67,4.6,0,7); c.fill();
+    c.beginPath(); c.arc( 5.5,-67,4.6,0,7); c.fill();
+  }else if(ac === "모자"){
+    c.fillStyle = CLOTHS[(cfg.cloth+3)%CLOTHS.length];
+    c.beginPath(); c.arc(0,-76,14,Math.PI,0); c.fill();
+    roundRect(c,-19,-77,38,5,2.5); c.fill();
+  }else if(ac === "머리핀"){
+    c.fillStyle = "#ffd54a";
+    roundRect(c,-16,-76,11,4,2); c.fill();
+    c.beginPath(); c.arc(-10.5,-79,3.2,0,7); c.fill();
+  }else if(ac === "헤드폰"){
+    c.strokeStyle = "#e8eefb"; c.lineWidth = 3;
+    c.beginPath(); c.arc(0,-68,17,Math.PI*1.05,Math.PI*1.95); c.stroke();
+    c.fillStyle = "#3b4a66";
+    roundRect(c,-20,-70,7,11,3); c.fill();
+    roundRect(c, 13,-70,7,11,3); c.fill();
+  }
+
+  c.restore();
+}
+
+/* =========================================================
+   8. 커스텀 화면 UI
+   ========================================================= */
+const cc = $('charCanvas').getContext('2d');
+function drawPreview(){
+  cc.clearRect(0,0,300,380);
+  // 배경
+  const g = cc.createLinearGradient(0,0,0,380);
+  g.addColorStop(0,"#2b4270"); g.addColorStop(1,"#1a2740");
+  cc.fillStyle = g; cc.fillRect(0,0,300,380);
+  // 바닥
+  cc.fillStyle = "rgba(255,255,255,.06)";
+  cc.beginPath(); cc.ellipse(150,320,90,20,0,0,7); cc.fill();
+  drawChar(cc, 150, 320, 2.5, CH);
+  // 이름표
+  cc.fillStyle = "rgba(255,255,255,.92)";
+  cc.font = "bold 20px 'Malgun Gothic',sans-serif";
+  cc.textAlign = "center";
+  cc.fillText(CH.name || "지킴이", 150, 358);
+}
+
+function buildSwatches(el, colors, key){
+  const box = $(el); box.innerHTML = "";
+  colors.forEach((c,i)=>{
+    const d = document.createElement('div');
+    d.className = 'sw' + (CH[key]===i ? ' sel' : '');
+    d.style.background = c;
+    if(c === "#ffffff") d.style.boxShadow = "inset 0 0 0 1px rgba(0,0,0,.2)";
+    d.onclick = ()=>{
+      CH[key] = i;
+      box.querySelectorAll('.sw').forEach(s=>s.classList.remove('sel'));
+      d.classList.add('sel');
+      drawPreview(); beep(520,.05,'sine',.03);
+    };
+    box.appendChild(d);
+  });
+}
+function buildChips(el, list, key){
+  const box = $(el); box.innerHTML = "";
+  list.forEach((n,i)=>{
+    const d = document.createElement('div');
+    d.className = 'chip' + (CH[key]===i ? ' sel' : '');
+    d.textContent = n;
+    d.onclick = ()=>{
+      CH[key] = i;
+      box.querySelectorAll('.chip').forEach(s=>s.classList.remove('sel'));
+      d.classList.add('sel');
+      drawPreview(); beep(520,.05,'sine',.03);
+    };
+    box.appendChild(d);
+  });
+}
+function initCustom(){
+  buildSwatches('swSkin', SKINS, 'skin');
+  buildChips('chHair', HAIRS, 'hair');
+  buildSwatches('swHairColor', HAIRCS, 'hairColor');
+  buildSwatches('swCloth', CLOTHS, 'cloth');
+  buildChips('chAcc', ACCS, 'acc');
+  buildSwatches('swMask', MASKCS, 'mask');
+  $('cName').value = CH.name;
+  $('cName').oninput = e => { CH.name = e.target.value.trim() || "지킴이"; drawPreview(); };
+  drawPreview();
+}
+
+/* =========================================================
+   9. 로딩 화면 (요구사항 10)
+   ========================================================= */
+function runLoading(){
+  let p = 0, ti = 0;
+  const tips = TIPS.slice().sort(()=>Math.random()-0.5);
+  $('tipText').innerHTML = tips[0];
+  const tipIv = setInterval(()=>{
+    ti = (ti+1) % tips.length;
+    $('tipText').style.opacity = 0;
+    setTimeout(()=>{ $('tipText').innerHTML = tips[ti]; $('tipText').style.opacity = 1; }, 180);
+  }, 2000);
+  $('tipText').style.transition = "opacity .18s";
+
+  const iv = setInterval(()=>{
+    p += rand(2,7);
+    if(p >= 100){
+      p = 100; clearInterval(iv); clearInterval(tipIv);
+      $('loadTxt').textContent = "준비 완료! 화면을 눌러 시작하세요";
+      $('loading').style.cursor = "pointer";
+      $('loading').onclick = ()=>{ $('loading').onclick=null; show('intro'); };
+      setTimeout(()=>{ if(G.screen==='loading'){ show('intro'); } }, 1400);
+    }
+    $('loadBar').style.width = p + "%";
+    $('loadTxt').textContent = "게임을 준비하고 있어요… " + Math.floor(p) + "%";
+  }, 130);
+}
+
+/* =========================================================
+   10. 단계 시작 (로딩 + 예방수칙)
+   ========================================================= */
+function startStage(){
+  G.grade  = gradeOfStage(G.stage);
+  G.target = G.grade.target;
+  G.killed = 0;
+  G.hp     = G.maxHp;
+  G.dusts = []; G.shots = []; G.items = []; G.fx = [];
+  G.spawnT = 0; G.fireT = 0; G.invuln = 0;
+  G.missionSpawned = false;
+  G.missionT = rand(2200, 5200);
+  G.player.x = G.player.tx = W/2;
+  G.weapon = "mask";
+
+  $('siIcon').textContent  = G.grade.icon;
+  $('siStage').textContent = "STAGE " + G.stage + " / " + MAX_STAGE;
+  $('siGrade').textContent = "오늘의 미세먼지 : " + G.grade.name;
+  $('siGrade').style.color = G.grade.color;
+  $('siDesc').textContent  = G.grade.desc;
+  $('siTip').innerHTML     = pick(TIPS);
+  $('siBar').style.width   = "0%";
+  $('siHint').textContent  = "잠시 후 시작합니다…";
+
+  show('stageIntro'); $('hud').classList.remove('on');
+  updateHUD();
+
+  let p = 0;
+  const iv = setInterval(()=>{
+    p += 4.5;
+    $('siBar').style.width = Math.min(100,p) + "%";
+    if(p >= 100){
+      clearInterval(iv);
+      show(null);
+      $('hud').classList.add('on');
+      G.running = true; G.paused = false;
+      G.lastT = performance.now();
+      requestAnimationFrame(loop);
+    }
+  }, 60);
+}
+
+/* =========================================================
+   11. 게임 오브젝트
+   ========================================================= */
+function spawnDust(){
+  // PM10 : 큰 먼지 / PM2.5 : 작은 먼지
+  const isFine = Math.random() < (G.grade.key==='worst' ? 0.55 : G.grade.key==='bad' ? 0.48 : 0.40);
+  const r  = isFine ? rand(9,13) : rand(16,21);
+  G.dusts.push({
+    type: isFine ? "pm25" : "pm10",
+    x: rand(r+16, W-r-16), y: -r-10, r:r,
+    vy: (isFine ? rand(0.9,1.35) : rand(0.62,0.95)) * G.grade.speed,
+    vx: rand(-0.35,0.35),
+    rot: rand(0,7), vr: rand(-0.03,0.03),
+    wob: rand(0,7)
+  });
+}
+function spawnMission(){
+  const m = pick(MISSIONS);
+  G.items.push({
+    kind:"mission", m:m,
+    x: rand(60, W-60), y:-30, r:22,
+    vy: 0.85, t:0
+  });
+  toast("🎯 미션 등장! <b>"+m.name+"</b> 을(를) 획득하세요", "gold");
+}
+function fire(){
+  const p = G.player;
+  if(G.weapon === "mask"){
+    G.shots.push({type:"mask", x:p.x, y:p.y-p.h+6, vy:-8.2, r:11, rot:0});
+  }else{
+    G.shots.push({type:"gel",  x:p.x-7, y:p.y-p.h+8, vy:-9.4, r:7, rot:0});
+    G.shots.push({type:"gel",  x:p.x+7, y:p.y-p.h+8, vy:-9.4, r:7, rot:0});
+  }
+  beep(G.weapon==="mask"?420:640, .04, 'square', .022);
+}
+function burst(x,y,color,n,big){
+  for(let i=0;i<(n||10);i++){
+    const a = rand(0,Math.PI*2), s = rand(1,big?5:3.4);
+    G.fx.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,r:rand(2,big?6:4.5),c:color});
+  }
+}
+function floatText(x,y,txt,color){
+  G.fx.push({x:x,y:y,txt:txt,c:color,life:1,vy:-1.1,vx:0,r:0});
+}
+
+/* =========================================================
+   12. 아이템 : 소독 분사 (10P 보상)
+   ========================================================= */
+function useSanitizer(){
+  if(G.sanitizer <= 0 || !G.running || G.paused) return;
+  G.sanitizer--;
+  let n = 0;
+  G.dusts.forEach(d=>{
+    burst(d.x, d.y, d.type==='pm25' ? "#a8b0c8" : "#d8b98a", 9);
+    n++;
+  });
+  G.killed += n;
+  G.stats.dust += n;
+  G.dusts = [];
+  // 화면 전체 소독 이펙트
+  for(let i=0;i<40;i++){
+    G.fx.push({x:rand(0,W), y:rand(0,H), vx:rand(-1,1), vy:rand(-2,-0.5),
+               life:1, r:rand(3,7), c:"#35d6d0"});
+  }
+  toast("🧴 손소독제 분사! 미세먼지 <b>"+n+"개</b> 제거", "");
+  beep(300,.1,'sawtooth',.05); setTimeout(()=>beep(900,.18,'sine',.05),80);
+  updateHUD(); save();
+  if(G.killed >= G.target) stageCleared();
+}
+
+/* =========================================================
+   13. 게임 루프
+   ========================================================= */
+function loop(t){
+  if(!G.running) return;
+  const dt = Math.min(40, t - G.lastT);
+  G.lastT = t;
+  if(!G.paused) update(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+
+function update(dt){
+  const p = G.player;
+
+  // 이동
+  if(G.keys['ArrowLeft']||G.keys['a']||G.keys['A'])  p.tx -= p.speed*dt*1.5;
+  if(G.keys['ArrowRight']||G.keys['d']||G.keys['D']) p.tx += p.speed*dt*1.5;
+  p.tx = Math.max(30, Math.min(W-30, p.tx));
+  p.x += (p.tx - p.x) * 0.22;
+
+  // 자동 발사
+  G.fireT -= dt;
+  if(G.fireT <= 0){ fire(); G.fireT = 250; }
+
+  // 먼지 생성
+  G.spawnT -= dt;
+  if(G.spawnT <= 0 && G.dusts.length < 26){
+    spawnDust();
+    G.spawnT = G.grade.spawn * rand(0.75,1.25);
+  }
+
+  // 미션 아이템 (요구사항 12,13)
+  if(!G.missionSpawned){
+    G.missionT -= dt;
+    if(G.missionT <= 0){ G.missionSpawned = true; spawnMission(); }
+  }
+
+  if(G.invuln > 0) G.invuln -= dt;
+
+  // 총알
+  for(let i=G.shots.length-1;i>=0;i--){
+    const s = G.shots[i];
+    s.y += s.vy; s.rot += 0.25;
+    if(s.y < -30){ G.shots.splice(i,1); continue; }
+
+    for(let j=G.dusts.length-1;j>=0;j--){
+      const d = G.dusts[j];
+      const dx = s.x-d.x, dy = s.y-d.y;
+      if(dx*dx+dy*dy < (s.r+d.r)*(s.r+d.r)){
+        const match = (s.type==="mask" && d.type==="pm10") ||
+                      (s.type==="gel"  && d.type==="pm25");
+        if(match){
+          burst(d.x, d.y, d.type==='pm25' ? "#a8b0c8" : "#d8b98a", 12);
+          G.dusts.splice(j,1);
+          G.killed++; G.stats.dust++;
+          beep(d.type==='pm25'?880:560, .05, 'triangle', .03);
+          updateHUD();
+          if(G.killed >= G.target){ G.shots.splice(i,1); stageCleared(); return; }
+        }else{
+          // 잘못된 예방용품 → 튕겨나감
+          burst(s.x, s.y, "#ffffff", 4);
+          floatText(d.x, d.y-d.r-8,
+            d.type==='pm10' ? "😷 마스크로!" : "🧴 손소독제로!", "#ffe08a");
+          beep(160,.06,'square',.02);
+        }
+        G.shots.splice(i,1);
+        break;
+      }
+    }
+  }
+
+  // 먼지
+  for(let i=G.dusts.length-1;i>=0;i--){
+    const d = G.dusts[i];
+    d.wob += 0.05;
+    d.y += d.vy * (dt/16.67);
+    d.x += (d.vx + Math.sin(d.wob)*0.4) * (dt/16.67);
+    d.rot += d.vr;
+    if(d.x < d.r) { d.x = d.r; d.vx *= -1; }
+    if(d.x > W-d.r){ d.x = W-d.r; d.vx *= -1; }
+
+    // 플레이어 충돌
+    if(G.invuln <= 0 &&
+       Math.abs(d.x-p.x) < d.r + p.w*0.35 &&
+       d.y > p.y - p.h*0.85 && d.y < p.y + 6){
+      G.dusts.splice(i,1);
+      hurt("미세먼지에 부딪혔어요!");
+      continue;
+    }
+    // 바닥 통과
+    if(d.y - d.r > H){
+      G.dusts.splice(i,1);
+      hurt("미세먼지를 마셨어요!");
+    }
+  }
+
+  // 아이템(미션)
+  for(let i=G.items.length-1;i>=0;i--){
+    const it = G.items[i];
+    it.t += dt;
+    it.y += it.vy * (dt/16.67);
+    it.x += Math.sin(it.t/420)*0.9;
+    if(Math.abs(it.x-p.x) < it.r + p.w*0.45 &&
+       it.y > p.y - p.h - 6 && it.y < p.y + 10){
+      G.items.splice(i,1);
+      G.stats.missions++;
+      addPoint(4, "mission");
+      burst(it.x, it.y, "#ffd54a", 18, true);
+      floatText(it.x, it.y-24, "+4P", "#ffd54a");
+      toast("🎯 미션 클리어! <b>"+it.m.name+"</b><br>"+it.m.msg+" <b>+4P</b>", "gold");
+      beep(700,.08,'sine',.05); setTimeout(()=>beep(1050,.14,'sine',.05),90);
+      continue;
+    }
+    if(it.y - it.r > H) G.items.splice(i,1);
+  }
+
+  // 파티클
+  for(let i=G.fx.length-1;i>=0;i--){
+    const f = G.fx[i];
+    f.x += f.vx; f.y += f.vy;
+    if(!f.txt) f.vy += 0.09;
+    f.life -= f.txt ? 0.014 : 0.028;
+    if(f.life <= 0) G.fx.splice(i,1);
+  }
+}
+
+function hurt(msg){
+  G.hp--;
+  G.invuln = 1000;
+  updateHUD();
+  burst(G.player.x, G.player.y-20, "#ff6b6b", 10);
+  beep(180,.14,'sawtooth',.05);
+  if(G.hp <= 0) gameOver(msg);
+}
+
+/* =========================================================
+   14. 렌더링
+   ========================================================= */
+function render(){
+  // 하늘 (등급별 뿌연 정도)
+  const haze = G.grade.haze;
+  const g = ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0, mix("#6fb7ff","#8e8778", haze*1.6));
+  g.addColorStop(0.55, mix("#bfe0ff","#b3a893", haze*1.6));
+  g.addColorStop(1, mix("#e8f4ff","#cfc4ae", haze*1.6));
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+
+  // 원경 빌딩
+  ctx.fillStyle = "rgba(70,90,120,"+(0.18+haze*0.35)+")";
+  const bh = [110,150,90,180,130,160,100,140,175,120];
+  for(let i=0;i<bh.length;i++){
+    ctx.fillRect(i*52-6, H-150-bh[i]*0.55, 46, bh[i]);
+  }
+  // 땅
+  ctx.fillStyle = "rgba(110,130,105,.55)";
+  ctx.fillRect(0,H-58,W,58);
+  ctx.fillStyle = "rgba(90,110,88,.6)";
+  ctx.fillRect(0,H-58,W,6);
+
+  // 뿌연 오버레이
+  if(haze > 0.05){
+    ctx.fillStyle = "rgba(190,180,160,"+(haze*0.5)+")";
+    ctx.fillRect(0,0,W,H);
+  }
+
+  // 아이템(미션)
+  G.items.forEach(it=>{
+    ctx.save();
+    ctx.translate(it.x, it.y);
+    const pulse = 1 + Math.sin(it.t/220)*0.08;
+    ctx.scale(pulse,pulse);
+    ctx.shadowColor = "#ffd54a"; ctx.shadowBlur = 18;
+    ctx.fillStyle = "rgba(255,213,74,.28)";
+    ctx.beginPath(); ctx.arc(0,0,it.r+5,0,7); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#fff8e1";
+    ctx.beginPath(); ctx.arc(0,0,it.r,0,7); ctx.fill();
+    ctx.font = "22px 'Segoe UI Emoji','Apple Color Emoji',sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(it.m.icon, 0, 1);
+    ctx.restore();
+    // 이름표
+    ctx.font = "bold 11px 'Malgun Gothic',sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = "rgba(20,30,50,.85)";
+    const tw = ctx.measureText(it.m.name).width + 12;
+    roundRect(ctx, it.x-tw/2, it.y+it.r+4, tw, 16, 8); ctx.fill();
+    ctx.fillStyle = "#ffe9a8";
+    ctx.fillText(it.m.name, it.x, it.y+it.r+12);
+  });
+
+  // 먼지
+  G.dusts.forEach(d=>drawDust(d));
+
+  // 총알
+  G.shots.forEach(s=>{
+    ctx.save(); ctx.translate(s.x,s.y);
+    if(s.type === "mask"){
+      ctx.rotate(Math.sin(s.rot)*0.25);
+      ctx.fillStyle = MASKCS[CH.mask];
+      ctx.strokeStyle = "rgba(0,0,0,.2)"; ctx.lineWidth = 1;
+      roundRect(ctx,-11,-8,22,15,6); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-11,-2); ctx.lineTo(11,-2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-11,3); ctx.lineTo(11,3); ctx.stroke();
+      ctx.strokeStyle = MASKCS[CH.mask]; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-11,-5); ctx.lineTo(-16,-9); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo( 11,-5); ctx.lineTo( 16,-9); ctx.stroke();
+    }else{
+      const gr = ctx.createRadialGradient(0,0,1,0,0,8);
+      gr.addColorStop(0,"#ffffff"); gr.addColorStop(.5,"#7ff0ea"); gr.addColorStop(1,"rgba(53,214,208,0)");
+      ctx.fillStyle = gr;
+      ctx.beginPath(); ctx.arc(0,0,8,0,7); ctx.fill();
+      ctx.fillStyle = "#35d6d0";
+      ctx.beginPath(); ctx.arc(0,0,3.6,0,7); ctx.fill();
+    }
+    ctx.restore();
+  });
+
+  // 플레이어
+  const p = G.player;
+  if(!(G.invuln > 0 && Math.floor(G.invuln/90)%2===0)){
+    drawChar(ctx, p.x, p.y, 0.95, CH);
+  }
+  // 이름표
+  ctx.font = "bold 12px 'Malgun Gothic',sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const nw = ctx.measureText(CH.name).width + 16;
+  ctx.fillStyle = "rgba(15,25,45,.72)";
+  roundRect(ctx, p.x-nw/2, p.y+4, nw, 18, 9); ctx.fill();
+  ctx.fillStyle = "#eaf1fb";
+  ctx.fillText(CH.name, p.x, p.y+13);
+
+  // 파티클
+  G.fx.forEach(f=>{
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, f.life);
+    if(f.txt){
+      ctx.font = "bold 15px 'Malgun Gothic',sans-serif";
+      ctx.textAlign = "center";
+      ctx.lineWidth = 3; ctx.strokeStyle = "rgba(0,0,0,.55)";
+      ctx.strokeText(f.txt, f.x, f.y);
+      ctx.fillStyle = f.c; ctx.fillText(f.txt, f.x, f.y);
+    }else{
+      ctx.fillStyle = f.c;
+      ctx.beginPath(); ctx.arc(f.x,f.y,f.r*f.life,0,7); ctx.fill();
+    }
+    ctx.restore();
+  });
+}
+
+function drawDust(d){
+  ctx.save();
+  ctx.translate(d.x,d.y); ctx.rotate(d.rot);
+  const fine = d.type === "pm25";
+  const base = fine ? "#7d8398" : "#c9a978";
+  const dark = fine ? "#575d70" : "#9a7c50";
+
+  ctx.shadowColor = fine ? "rgba(60,64,80,.5)" : "rgba(120,95,55,.5)";
+  ctx.shadowBlur = 8;
+  // 뭉글뭉글한 덩어리
+  ctx.fillStyle = base;
+  ctx.beginPath();
+  for(let i=0;i<6;i++){
+    const a = i*(Math.PI*2/6);
+    ctx.arc(Math.cos(a)*d.r*0.42, Math.sin(a)*d.r*0.42, d.r*0.62, 0, 7);
+  }
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  // 무늬
+  ctx.fillStyle = dark;
+  ctx.beginPath(); ctx.arc(-d.r*0.28,-d.r*0.2, d.r*0.2,0,7); ctx.fill();
+  ctx.beginPath(); ctx.arc( d.r*0.3,  d.r*0.24, d.r*0.16,0,7); ctx.fill();
+  // 눈 (귀엽게)
+  ctx.fillStyle = "#20242f";
+  ctx.beginPath(); ctx.arc(-d.r*0.24,-d.r*0.06, d.r*0.13,0,7); ctx.fill();
+  ctx.beginPath(); ctx.arc( d.r*0.24,-d.r*0.06, d.r*0.13,0,7); ctx.fill();
+  ctx.restore();
+
+  // 라벨
+  ctx.font = "bold " + (fine?9:10) + "px 'Malgun Gothic',sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const label = fine ? "PM2.5" : "PM10";
+  const lw = ctx.measureText(label).width + 10;
+  ctx.fillStyle = fine ? "rgba(60,64,84,.9)" : "rgba(140,104,52,.9)";
+  roundRect(ctx, d.x-lw/2, d.y-d.r-15, lw, 14, 7); ctx.fill();
+  ctx.fillStyle = "#fff";
+  ctx.fillText(label, d.x, d.y-d.r-8);
+}
+
+function mix(c1,c2,t){
+  t = Math.max(0,Math.min(1,t));
+  const p = h => [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+  const a = p(c1), b = p(c2);
+  return "rgb("+Math.round(a[0]+(b[0]-a[0])*t)+","+Math.round(a[1]+(b[1]-a[1])*t)+","+Math.round(a[2]+(b[2]-a[2])*t)+")";
+}
+
+/* =========================================================
+   15. 일시정지 (요구사항 14)
+   ========================================================= */
+function pauseLoop(){ G.paused = true; }
+function resumeLoop(){
+  if(!G.running) return;
+  G.paused = false; G.lastT = performance.now();
+}
+function togglePause(force){
+  if(!G.running) return;
+  const on = (force !== undefined) ? force : !G.paused;
+  if(on){
+    pauseLoop();
+    $('pStage').textContent   = G.stage + " / " + MAX_STAGE;
+    $('pPoint').textContent   = G.points + " P";
+    $('pGrade').textContent   = G.grade.name;
+    $('pMission').textContent = G.stats.missions + " 개";
+    ov('pause', true);
+  }else{
+    ov('pause', false);
+    resumeLoop();
+  }
+}
+
+/* =========================================================
+   16. 단계 클리어 → 퀴즈 (요구사항 7,16)
+   ========================================================= */
+function nextQuiz(){
+  if(G.quizPool.length === 0){
+    G.quizPool = QUIZZES.map((q,i)=>i).sort(()=>Math.random()-0.5);
+  }
+  return QUIZZES[G.quizPool.pop()];
+}
+
+function stageCleared(){
+  G.running = false;
+  $('hud').classList.remove('on');
+  toast("💨 목표 달성! 이제 퀴즈를 맞혀 미세먼지를 퇴치하세요", "");
+  setTimeout(openQuiz, 700);
+}
+
+function openQuiz(){
+  G.curQuiz = nextQuiz();
+  $('qStageBadge').textContent = "STAGE " + G.stage;
+  $('qText').textContent = G.curQuiz.q;
+  $('btnO').disabled = false; $('btnX').disabled = false;
+  ov('quiz', true);
+  beep(760,.08,'sine',.045);
+
+  // 15초 제한
+  const LIMIT = 15000;
+  G.quizTimer = LIMIT;
+  let last = performance.now();
+  cancelAnimationFrame(G.quizRAF);
+  const tick = (t)=>{
+    const dt = t - last; last = t;
+    G.quizTimer -= dt;
+    const pct = Math.max(0, G.quizTimer/LIMIT*100);
+    $('qTimeBar').style.width = pct + "%";
+    if(G.quizTimer <= 0){ answer(null); return; }
+    if($('quiz').classList.contains('on')) G.quizRAF = requestAnimationFrame(tick);
+  };
+  G.quizRAF = requestAnimationFrame(tick);
+}
+
+function answer(v){
+  if(!$('quiz').classList.contains('on')) return;
+  cancelAnimationFrame(G.quizRAF);
+  $('btnO').disabled = true; $('btnX').disabled = true;
+
+  const q = G.curQuiz;
+  const ok = (v === q.a);
+  const pt = G.grade.point;
+  G.stats.quizTotal++;
+
+  ov('quiz', false);
+
+  if(ok){
+    G.stats.quizOk++;
+    $('qrVerdict').textContent = "🎉 정답! 미세먼지 퇴치 성공";
+    $('qrVerdict').style.color = "var(--green)";
+    $('qrPoint').innerHTML = "<span style='color:var(--green)'>+" + pt + " P</span> 획득! (등급 : " + G.grade.name + ")";
+    beep(660,.09,'sine',.06); setTimeout(()=>beep(990,.16,'sine',.06),100);
+  }else{
+    $('qrVerdict').textContent = (v===null ? "⏰ 시간 초과…" : "😢 오답… 미세먼지 퇴치 실패");
+    $('qrVerdict').style.color = "var(--red)";
+    $('qrPoint').innerHTML = "<span style='color:var(--red)'>-" + pt + " P</span> 차감… (등급 : " + G.grade.name + ")";
+    beep(220,.2,'sawtooth',.05);
+  }
+  $('qrExplain').innerHTML = "<b>정답 : " + (q.a ? "⭕ O" : "❌ X") + "</b><br>" + q.e;
+
+  const isLast = (G.stage >= MAX_STAGE);
+  $('qrNext').textContent = isLast ? "결과 보기 🏁" : "다음 단계로 →";
+
+  addPoint(ok ? pt : -pt);
+  ov('qResult', true);
+}
+
+$('qrNext').onclick = ()=>{
+  ov('qResult', false);
+  // 보상 모달이 대기 중이면 그것부터
+  if($('gift').classList.contains('on') || $('donate').classList.contains('on')) return;
+  advance();
+};
+
+function advance(){
+  if(G.stage >= MAX_STAGE){ showEnding(); return; }
+  G.stage++;
+  save();
+  startStage();
+}
+
+/* =========================================================
+   17. 게임 오버 (요구사항 4)
+   ========================================================= */
+function gameOver(msg){
+  G.running = false;
+  $('hud').classList.remove('on');
+  const pt = G.grade.point;
+  addPoint(-pt);
+  $('overDesc').textContent = msg + " 체력이 모두 떨어졌습니다.";
+  $('overLost').textContent = "-" + pt + " P";
+  $('overPoint').textContent = G.points + " P";
+  ov('over', true);
+  beep(300,.15,'sawtooth',.05); setTimeout(()=>beep(180,.3,'sawtooth',.05),150);
+}
+
+/* =========================================================
+   18. 엔딩 (요구사항 17)
+   ========================================================= */
+function showEnding(){
+  G.running = false;
+  $('hud').classList.remove('on');
+  $('edPoint').textContent   = G.points + " P";
+  $('edQuiz').textContent    = G.stats.quizOk + " / " + G.stats.quizTotal;
+  $('edMission').textContent = G.stats.missions + " 개";
+  $('edDust').textContent    = G.stats.dust + " 개";
+  $('edDonate').textContent  = G.flags.donated ? "✅ 50P 후원 완료" : "미후원";
+  $('edDonate').style.color  = G.flags.donated ? "var(--cyan)" : "var(--muted)";
+  show('ending');
+  save();
+  beep(523,.14,'sine',.06);
+  setTimeout(()=>beep(659,.14,'sine',.06),150);
+  setTimeout(()=>beep(784,.14,'sine',.06),300);
+  setTimeout(()=>beep(1046,.4,'sine',.06),450);
+}
+
+/* =========================================================
+   19. 이벤트 바인딩
+   ========================================================= */
+// 화면 이동
+$('toCustom').onclick   = ()=>{ show('custom'); initCustom(); };
+$('startGame').onclick  = ()=>{
+  CH.name = ($('cName').value||"").trim() || "지킴이";
+  G.stage = 1; G.points = 0;
+  G.stats = {quizOk:0, quizTotal:0, missions:0, dust:0};
+  G.flags = {gift10:false, donated:false};
+  G.sanitizer = 0;
+  G.quizPool = [];
+  save();
+  startStage();
+};
+$('showScript').onclick  = ()=> ov('script', true);
+$('scriptClose').onclick = ()=> ov('script', false);
+$('resetSave').onclick   = ()=>{
+  try{ localStorage.removeItem(SAVE_KEY); }catch(e){}
+  toast("기록을 초기화했어요", "bad");
+};
+
+// 일시정지
+$('pauseBtn').onclick     = ()=> togglePause(true);
+$('resumeBtn').onclick    = ()=> togglePause(false);
+$('restartStage').onclick = ()=>{ ov('pause',false); G.running=false; startStage(); };
+$('quitBtn').onclick      = ()=>{
+  ov('pause',false); G.running=false; $('hud').classList.remove('on');
+  show('custom'); initCustom();
+};
+
+// 게임 오버
+$('retryBtn').onclick = ()=>{ ov('over',false); startStage(); };
+
+// 퀴즈
+$('btnO').onclick = ()=> answer(true);
+$('btnX').onclick = ()=> answer(false);
+
+// 손소독제 지급 (10P)
+$('giftOk').onclick = ()=>{
+  ov('gift', false);
+  updateHUD();
+  toast("🧴 소독 분사 아이템 획득! (키 3)", "gold");
+  if($('qResult').classList.contains('on')) return;
+  if(G.running) resumeLoop(); else if(!$('over').classList.contains('on')) advance();
+};
+
+// 후원 (50P)
+$('donateYes').onclick = ()=>{
+  G.flags.donated = true;
+  G.points -= 50;
+  save(); updateHUD();
+  ov('donate', false);
+  toast("💙 독감 예방 프로젝트에 <b>50P</b> 후원 완료!<br>감사합니다!", "gold");
+  if($('qResult').classList.contains('on')) return;
+  if(G.running) resumeLoop(); else advance();
+};
+$('donateNo').onclick = ()=>{
+  ov('donate', false);
+  if($('qResult').classList.contains('on')) return;
+  if(G.running) resumeLoop(); else advance();
+};
+
+// 엔딩
+$('edAgain').onclick = ()=>{ show('custom'); initCustom(); };
+
+// 무기 버튼
+$('wMask').onclick = ()=>{ G.weapon = "mask"; updateHUD(); beep(500,.04,'sine',.03); };
+$('wGel').onclick  = ()=>{ G.weapon = "gel";  updateHUD(); beep(700,.04,'sine',.03); };
+$('wItem').onclick = ()=> useSanitizer();
+
+// 키보드
+window.addEventListener('keydown', e=>{
+  G.keys[e.key] = true;
+  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key)) e.preventDefault();
+
+  if($('quiz').classList.contains('on')){
+    if(e.key==='o'||e.key==='O'||e.key==='ArrowLeft')  answer(true);
+    if(e.key==='x'||e.key==='X'||e.key==='ArrowRight') answer(false);
+    return;
+  }
+  if(e.key==='1') { G.weapon="mask"; updateHUD(); }
+  if(e.key==='2') { G.weapon="gel";  updateHUD(); }
+  if(e.key==='3') useSanitizer();
+  if(e.key==='ArrowUp'||e.key==='ArrowDown'||e.key===' '){
+    if(G.running && !G.paused){ G.weapon = (G.weapon==="mask" ? "gel" : "mask"); updateHUD(); }
+  }
+  if(e.key==='Escape'||e.key==='p'||e.key==='P'){
+    if(G.running) togglePause();
+  }
+});
+window.addEventListener('keyup', e=>{ G.keys[e.key] = false; });
+
+// 터치 / 마우스 조작
+let dragging = false;
+function toGameX(clientX){
+  const r = cv.getBoundingClientRect();
+  return (clientX - r.left) / r.width * W;
+}
+cv.addEventListener('pointerdown', e=>{
+  if(!G.running || G.paused) return;
+  dragging = true; cv.setPointerCapture(e.pointerId);
+  G.player.tx = toGameX(e.clientX);
+});
+cv.addEventListener('pointermove', e=>{
+  if(!dragging || !G.running || G.paused) return;
+  G.player.tx = toGameX(e.clientX);
+});
+cv.addEventListener('pointerup',     ()=> dragging = false);
+cv.addEventListener('pointercancel', ()=> dragging = false);
+
+// 탭 전환 시 자동 일시정지
+document.addEventListener('visibilitychange', ()=>{
+  if(document.hidden && G.running && !G.paused) togglePause(true);
+});
+
+/* =========================================================
+   20. 시작
+   ========================================================= */
+load();          // 저장된 캐릭터 설정 불러오기
+runLoading();    // 로딩 화면 + 예방수칙 (요구사항 10)
+</script>
+</body>
+</html>
